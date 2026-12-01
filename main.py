@@ -148,7 +148,7 @@ def cases_bounds(scenario):
         soa_trf = 'vw'
         poa_oth = 'vw'
         soa_oth = 'vw'
-    #case: very weakly absorbing
+    #case: 'random' = all species very weakly absorbing
     elif scenario == 'random':
         poa_gfas = 'vw'
         soa_gfas = 'vw'
@@ -160,6 +160,8 @@ def cases_bounds(scenario):
         soa_trf = 'vw'
         poa_oth = 'vw'
         soa_oth = 'vw'
+    else:
+        raise ValueError(f'Unknown scenario: {scenario}')
     return poa_gfas, soa_gfas, poa_res, soa_res, poa_shp, soa_shp, poa_trf, soa_trf, poa_oth, soa_oth
 
 

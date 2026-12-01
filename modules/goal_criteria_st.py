@@ -2,7 +2,7 @@ import numpy as np
 
 def goal_nmb(x, pollutant='oa'):
     if pollutant == 'oa':
-        text = None if np.abs(x) < 15 else ''
+        text = 'normal' if np.abs(x) < 15 else ''
         color = 'gray' if np.abs(x) < 15 else None
         if color == None:
             pass
@@ -19,7 +19,7 @@ def goal_nmb(x, pollutant='oa'):
 
 def goal_nme(x, pollutant='oa'):
     if pollutant == 'oa':
-        text = None if np.abs(x) < 45 else ''
+        text = 'normal' if np.abs(x) < 45 else ''
         color = 'gray' if np.abs(x) < 45 else None
         if color == None:
             pass
@@ -35,7 +35,7 @@ def goal_nme(x, pollutant='oa'):
 
 def goal_fb(x, pollutant='oa'):
     if pollutant == 'oa':
-        text = None if np.abs(x) < 30 else ''
+        text = 'normal' if np.abs(x) < 30 else ''
         color = 'gray' if np.abs(x) < 30 else None
         if color == None:
             pass
@@ -51,7 +51,7 @@ def goal_fb(x, pollutant='oa'):
 
 def criteria_fac2(x, pollutant='oa'):
     if pollutant == 'oa':
-        text = None if np.abs(x) >= 50 else ''
+        text = 'normal' if np.abs(x) >= 50 else ''
         weight= 'bold' if np.abs(x) >= 50 else ''
         return f"font-style: {text}; font-weight:{weight};"
     elif pollutant == 'bc':

@@ -134,7 +134,7 @@ def cases_bounds(scenario):
         ship = 'w'
         traf = 'vw'
         othr = 'vw'
-    #case: very weakly absorbing
+    #case: 'random' = all species very weakly absorbing
     elif scenario == 'random':
         gfas = 'vw'
         resi = 'vw'
@@ -147,6 +147,8 @@ def cases_bounds(scenario):
         ship = 'w'
         traf = 'w'
         othr = 'vw'
+    else:
+        raise ValueError(f'Unknown scenario: {scenario}')
     return gfas, resi, ship, traf, othr
 
 

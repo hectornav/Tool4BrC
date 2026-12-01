@@ -174,7 +174,7 @@ def getRiBoundsNoSecondary(wavelength, **kwargs):
     scenario : str
         The scenario for which to calculate the refraction index bounds.
         This parameter should be one of the following: 'strongly', 'moderately',
-        'weakly', or 'random'.
+        'weakly', 'random' or 'newcase' (see mainNoSecondary.cases_bounds).
 
     Returns
     -------

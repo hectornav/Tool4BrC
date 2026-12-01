@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool4BrC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1f2328;--mute:#5f6670;--line:#e3e1da;--acc:#8a4b14;--acc2:#2f6db0;--ok:#2e7d4f;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--card:#1f2125;--ink:#e8e6e1;--mute:#9aa0a8;--line:#33363c;--acc:#e0a060;--acc2:#7fb0ea;--ok:#6fcf97;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:20px 24px 0;max-width:1200px;margin:auto}
+h1{margin:0;font-size:22px}h1 small{color:var(--mute);font-weight:400;font-size:14px;margin-left:8px}
+nav{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{background:none;border:0;padding:10px 14px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:1200px;margin:auto;padding:20px 24px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+label{font-size:13px;color:var(--mute);display:block;margin:8px 0 3px}
+select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+input[type=checkbox]{width:auto}
+button.btn{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.sec{background:none;color:var(--acc);border:1px solid var(--acc)}
+button.btn:disabled{opacity:.5;cursor:wait}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.warn{color:var(--bad)}.good{color:var(--ok)}.mute{color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:110px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.err{background:#b3261e22;border:1px solid var(--bad);color:var(--bad);padding:10px;border-radius:8px;margin:10px 0}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.plot{width:100%;height:340px}
+.explain p,.explain li{max-width:820px}
+.step{display:flex;gap:14px;margin:14px 0}.step b.n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center}
+.sp-grid{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:6px;align-items:center}
+.sp-grid .h{font-size:12px;color:var(--mute);text-transform:uppercase}
+@media(max-width:600px){header,main{padding-left:16px;padding-right:16px}.sp-grid{grid-template-columns:80px 1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tool4BrC <small>optimización del índice de refracción del carbono marrón a 370 nm</small></h1>
+  <nav id="tabs">
+    <button data-t="explain" class="on">Cómo funciona</button>
+    <button data-t="bounds">Límites de k</button>
+    <button data-t="calc">Calculadora</button>
+    <button data-t="exp">Experimentos</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============================== EXPLICACIÓN -->
+<section id="explain" class="on explain">
+  <div class="card">
+    <h2>Qué hace la herramienta</h2>
+    <p>MONARCH da la masa de aerosol orgánico (OA) separada por <b>fuente</b>: incendios (GFAS), residencial,
+      barcos, tráfico y otras; y, opcionalmente, separada en primario (POA) y secundario (SOA). Las estaciones
+      miden la absorción del carbono marrón a 370 nm (<code>AbsBrC370</code>, Mm⁻¹). La herramienta busca el
+      <b>índice de refracción imaginario k</b> de cada especie que hace que la absorción calculada
+      se parezca lo más posible a la observada.</p>
+    <div class="step"><b class="n">1</b><div><b>Límites de k (Saleh).</b> Cada especie se asigna a una clase:
+      <i>strongly / moderately / weakly / very weakly</i>. Cada clase define un rango de k a 550 nm y un exponente w;
+      se extrapola a 370 nm con <code>k(λ) = k₅₅₀ · (550/λ)^w</code>. <span class="mute">(brown_carbon_ri_boundaries.py)</span></div></div>
+    <div class="step"><b class="n">2</b><div><b>Propiedades ópticas (Mie).</b> Con k, la parte real n, la distribución
+      log-normal de tamaños, la densidad y el crecimiento higroscópico a HR = 50 %, se interpolan en la tabla
+      <code>core_data/nkxrnel.nc</code> los factores Q<sub>ext</sub> y Q<sub>sca</sub>. <span class="mute">(physics.py, atmospheric_aerosol_optics.py)</span></div></div>
+    <div class="step"><b class="n">3</b><div><b>Absorción.</b> b<sub>abs</sub> = 3·(Q<sub>ext</sub>−Q<sub>sca</sub>)·v<sub>φ</sub> / (4·ρ·r<sub>eff</sub>) · masa.
+      La suma de todas las especies es la absorción del modelo. <span class="mute">(aerosol_absorption_calculator.py)</span></div></div>
+    <div class="step"><b class="n">4</b><div><b>Optimización.</b> SLSQP minimiza el error absoluto medio modelo–observación
+      (solo los días con observación), con los límites del paso 1 y restricciones de orden
+      (p. ej. «k de GFAS mayor que el resto», «POA &gt; SOA»). <span class="mute">(optimization.py, ri_*constraints*.py)</span></div></div>
+    <div class="step"><b class="n">5</b><div><b>Evaluación.</b> Se comparan la absorción inicial y la optimizada con la observada
+      (R, NMB, FB, FAC2). <span class="mute">(statistics.py)</span></div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Dos configuraciones</h3>
+      <p><b>POA + SOA</b> (10 especies, <code>main.py</code>): un k para el primario y otro para el secundario de cada fuente.</p>
+      <p><b>OA total por fuente</b> (5 especies, Caso 4, <code>mainNoSecondary.py</code>): POA+SOA se suman y se trata
+      todo con propiedades de POA (n = 1.501, sin crecimiento higroscópico).</p></div>
+    <div class="card"><h3>Cómo usar esta app</h3>
+      <ol><li><b>Límites de k</b>: mira cómo cambian los rangos al cambiar la clase de cada fuente.</li>
+      <li><b>Calculadora</b>: pon masas y valores de k y ve cuánto absorbe cada especie.</li>
+      <li><b>Experimentos</b>: lanza optimizaciones. Con datos <i>sintéticos</i> conoces el k verdadero y puedes ver si
+      el método lo recupera; también puedes subir tus CSV o, si existe <code>../absorption/</code>, usar datos reales.</li></ol></div>
+  </div>
+</section>
+
+<!-- ============================== LÍMITES -->
+<section id="bounds">
+  <div class="card">
+    <div class="row">
+      <div><label>Configuración</label><select id="b-case"></select></div>
+      <div><label>Escenario predefinido</label><select id="b-preset"></select></div>
+      <div><label>Longitud de onda (nm)</label><input id="b-wl" type="number" value="370" min="250" max="900"></div>
+    </div>
+    <label>Clase de cada especie</label>
+    <div id="b-classes" class="row"></div>
+  </div>
+  <div class="grid">
+    <div class="card"><div id="b-plot" class="plot"></div></div>
+    <div class="card"><table id="b-table"></table>
+      <p class="mute" style="font-size:13px">En <span class="warn">rojo</span>: valores iniciales (constants.py) fuera de su rango.
+      El optimizador los recorta al límite más cercano.</p></div>
+  </div>
+  <div class="card"><h3>Clases de Saleh</h3><table id="b-classdef"></table></div>
+</section>
+
+<!-- ============================== CALCULADORA -->
+<section id="calc">
+  <div class="card">
+    <div class="row"><div><label>Configuración</label><select id="c-case"></select></div>
+      <div style="flex:0"><button class="btn" id="c-run">Calcular</button></div></div>
+    <p class="mute">Masa en µg m⁻³ y k a 370 nm. Resultado: absorción en Mm⁻¹ y MAC (absorción / masa, m² g⁻¹).</p>
+    <div id="c-inputs" class="sp-grid"></div>
+  </div>
+  <div class="grid"><div class="card"><div id="c-plot" class="plot"></div></div>
+    <div class="card"><div id="c-out"></div></div></div>
+</section>
+
+<!-- ============================== EXPERIMENTOS -->
+<section id="exp">
+  <div class="card">
+    <h3 style="margin-top:0">Nuevo experimento</h3>
+    <div class="row">
+      <div><label>Nombre</label><input id="e-name" placeholder="Exp 1"></div>
+      <div><label>Configuración</label><select id="e-case"></select></div>
+      <div><label>Escenario de límites</label><select id="e-preset"></select></div>
+      <div><label>Datos</label><select id="e-source">
+        <option value="synthetic">Sintéticos (k verdadero conocido)</option>
+        <option value="upload">Subir CSV</option>
+        <option value="real">Reales (../absorption)</option></select></div>
+    </div>
+    <label>Clase, valor inicial (y valor verdadero en modo sintético) por especie</label>
+    <div id="e-species" class="sp-grid"></div>
+
+    <div id="e-src-synthetic" class="row">
+      <div><label>Nº de días</label><input id="e-ndays" type="number" value="120" min="10" max="365"></div>
+      <div><label>Ruido (σ log-normal)</label><input id="e-noise" type="number" value="0.15" step="0.05" min="0"></div>
+      <div><label>Semilla</label><input id="e-seed" type="number" value="0"></div>
+    </div>
+    <div id="e-src-upload" style="display:none">
+      <p class="mute">CSV del modelo: columnas <code>time</code>, <code>station_name</code> (opcional) y una columna por especie
+        (<code>poagfs, soagfs…</code>; para la configuración «OA total» también vale <code>gfas, resi…</code>, o se suman solas).
+        CSV de observaciones: <code>time</code>, <code>station_name</code> (opcional), <code>AbsBrC370</code>.</p>
+      <div class="row"><div><label>Modelo</label><input type="file" id="e-fmod" accept=".csv"></div>
+        <div><label>Observaciones</label><input type="file" id="e-fobs" accept=".csv"></div>
+        <div style="flex:0"><button class="btn sec" id="e-upload">Subir</button></div></div>
+      <div id="e-upinfo" class="mute"></div>
+    </div>
+    <div id="e-src-real" style="display:none"><label>Estaciones</label><div id="e-stations" class="row"></div></div>
+
+    <label>Restricciones</label><div id="e-cons"></div>
+    <div style="margin-top:14px"><button class="btn" id="e-run">Ejecutar optimización</button>
+      <span id="e-status" class="mute" style="margin-left:10px"></span></div>
+    <div id="e-err"></div>
+  </div>
+
+  <div id="e-result"></div>
+
+  <div class="card"><h3 style="margin-top:0">Comparar experimentos</h3><div id="e-history" class="mute">Aún no hay experimentos.</div>
+    <div id="e-cmp" class="plot" style="display:none"></div></div>
+</section>
+</main>
+
+<script>
+let CFG=null, uploadId=null, lastBounds={};
+const $=id=>document.getElementById(id);
+const fmt=(x,d=4)=>x==null?'–':(Math.abs(x)<1e-3&&x!==0?x.toExponential(2):(+x).toFixed(d));
+const api=(u,b,m)=>fetch(u,{method:m||(b?'POST':'GET'),headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined})
+  .then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j});
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+const layout=(extra)=>Object.assign({margin:{l:60,r:15,t:30,b:60},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+  font:{color:dark?'#e8e6e1':'#1f2328',size:12},legend:{orientation:'h',y:-0.25}},extra);
+const COL={obs:'#2e7d4f',init:'#2f6db0',opt:'#c0392b',truth:'#8a4b14'};
+
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button,section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t).classList.add('on');window.dispatchEvent(new Event('resize'));});
+
+function fillCase(sel){sel.innerHTML=Object.entries(CFG.cases).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}
+function fillPreset(sel,c){sel.innerHTML=Object.keys(CFG.cases[c].presets).map(p=>`<option>${p}</option>`).join('')+'<option value="custom">personalizado</option>'}
+const classSel=(id,v)=>`<select id="${id}">${Object.entries(CFG.classes).map(([k,c])=>`<option value="${k}" ${k==v?'selected':''}>${c.name}</option>`).join('')}</select>`;
+
+/* ---------------- Límites */
+function bRender(){
+  const c=$('b-case').value,p=$('b-preset').value,cls=CFG.cases[c].presets[p]||CFG.cases[c].species.map((_,i)=>($('bc'+i)||{}).value||'vw');
+  $('b-classes').innerHTML=CFG.cases[c].species.map((s,i)=>`<div><label>${s}</label>${classSel('bc'+i,cls[i])}</div>`).join('');
+  CFG.cases[c].species.forEach((_,i)=>$('bc'+i).onchange=()=>{$('b-preset').value='custom';bUpdate()});
+  bUpdate();
+}
+function bUpdate(){
+  const c=$('b-case').value,cls=CFG.cases[c].species.map((_,i)=>$('bc'+i).value);
+  api('/api/bounds',{case:c,classes:cls,wavelength:+$('b-wl').value}).then(rows=>{
+    $('b-table').innerHTML='<tr><th>Especie</th><th>Clase</th><th>k mín</th><th>k máx</th><th>Inicial</th></tr>'+
+      rows.map(r=>`<tr><td>${r.species}</td><td>${r.class}</td><td>${fmt(r.lo)}</td><td>${fmt(r.hi)}</td><td class="${r.outside?'warn':''}">${fmt(r.initial)}${r.outside?' → '+fmt(r.initial_clipped):''}</td></tr>`).join('');
+    Plotly.react('b-plot',[{type:'bar',x:rows.map(r=>r.species),base:rows.map(r=>r.lo),y:rows.map(r=>r.hi-r.lo),name:'rango de k',marker:{color:'#8a4b1488'},
+        hovertemplate:'%{x}<br>%{base:.4f} – %{customdata:.4f}<extra></extra>',customdata:rows.map(r=>r.hi)},
+      {type:'scatter',mode:'markers',x:rows.map(r=>r.species),y:rows.map(r=>r.initial),name:'valor inicial',marker:{color:rows.map(r=>r.outside?'#c0392b':'#2f6db0'),size:9,symbol:'diamond'}}],
+      layout({yaxis:{type:'log',title:'k a '+$('b-wl').value+' nm'},title:{text:'Rangos de k por especie',font:{size:14}}}),{responsive:true});
+  });
+}
+
+/* ---------------- Calculadora */
+function cRender(){
+  const c=$('c-case').value,sp=CFG.cases[c].species;
+  $('c-inputs').innerHTML='<div class="h">especie</div><div class="h">masa µg/m³</div><div class="h">k</div><div></div>'+
+    sp.map((s,i)=>`<div>${s}</div><input id="cm${i}" type="number" step="0.1" value="1"><input id="ck${i}" type="number" step="0.001" value="${CFG.cases[c].initial[i]}"><div></div>`).join('');
+  cRun();
+}
+function cRun(){
+  const c=$('c-case').value,sp=CFG.cases[c].species;
+  api('/api/calculator',{case:c,conc:sp.map((_,i)=>$('cm'+i).value),ri:sp.map((_,i)=>$('ck'+i).value)}).then(r=>{
+    $('c-out').innerHTML=`<p style="font-size:20px;margin:0 0 8px">Total: <b>${fmt(r.total,3)}</b> Mm⁻¹</p><table><tr><th>Especie</th><th>Masa</th><th>k</th><th>b<sub>abs</sub></th><th>MAC</th></tr>`+
+      r.per_species.map(p=>`<tr><td>${p.species}</td><td>${fmt(p.conc,2)}</td><td>${fmt(p.ri)}</td><td>${fmt(p.abs,3)}</td><td>${fmt(p.mac,3)}</td></tr>`).join('')+'</table>';
+    Plotly.react('c-plot',[{type:'bar',x:r.per_species.map(p=>p.species),y:r.per_species.map(p=>p.abs),marker:{color:'#8a4b14'}}],
+      layout({yaxis:{title:'b_abs (Mm⁻¹)'},title:{text:'Contribución por especie',font:{size:14}}}),{responsive:true});
+  }).catch(e=>$('c-out').innerHTML=`<div class="err">${e.message}</div>`);
+}
+
+/* ---------------- Experimentos */
+function eRender(){
+  const c=$('e-case').value,p=$('e-preset').value,cfg=CFG.cases[c];
+  const cls=cfg.presets[p]||cfg.species.map((_,i)=>($('ec'+i)||{}).value||'vw');
+  const syn=$('e-source').value==='synthetic';
+  $('e-species').style.gridTemplateColumns=syn?'':'110px 1fr 1fr';
+  $('e-species').innerHTML=`<div class="h">especie</div><div class="h">clase</div><div class="h">k inicial</div>${syn?'<div class="h">k verdadero</div>':''}`+
+    cfg.species.map((s,i)=>`<div>${s}</div>${classSel('ec'+i,cls[i])}<input id="ei${i}" type="number" step="0.001" value="${cfg.initial[i]}">${syn?`<input id="et${i}" type="number" step="0.001">`:''}`).join('');
+  cfg.species.forEach((_,i)=>$('ec'+i).onchange=()=>{$('e-preset').value='custom';eBounds()});
+  $('e-cons').innerHTML=CFG.constraints[c].map(k=>`<label style="color:var(--ink)"><input type="checkbox" class="econ" value="${k.name}" checked> <code>${k.name}</code> ${k.doc}</label>`).join('')||'<span class="mute">ninguna</span>';
+  eBounds();
+}
+function eBounds(){ // pone el k verdadero sugerido en el centro geométrico de cada rango
+  const c=$('e-case').value,sp=CFG.cases[c].species;
+  api('/api/bounds',{case:c,classes:sp.map((_,i)=>$('ec'+i).value)}).then(rows=>{lastBounds=rows;
+    rows.forEach((r,i)=>{if($('et'+i))$('et'+i).value=(Math.sqrt(r.lo*r.hi)).toFixed(4);
+      $('ei'+i).title=`rango ${fmt(r.lo)} – ${fmt(r.hi)}`;$('ei'+i).style.borderColor=r.outside?'var(--bad)':''});});
+}
+['synthetic','upload','real'].forEach(s=>0);
+$('e-source').onchange=()=>{['synthetic','upload','real'].forEach(s=>$('e-src-'+s).style.display=$('e-source').value===s?'':'none');eRender()};
+
+$('e-upload').onclick=()=>{
+  const f=new FormData();f.append('model',$('e-fmod').files[0]);f.append('obs',$('e-fobs').files[0]);
+  fetch('/api/upload',{method:'POST',body:f}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);return j})
+   .then(j=>{uploadId=j.upload_id;$('e-upinfo').textContent=`Cargado: ${j.n_model} filas de modelo, ${j.n_obs} de observaciones; estaciones: ${j.stations.join(', ')}`})
+   .catch(e=>$('e-upinfo').innerHTML=`<span class="warn">${e.message}</span>`);
+};
+
+$('e-run').onclick=()=>{
+  const c=$('e-case').value,sp=CFG.cases[c].species,src=$('e-source').value;
+  const body={name:$('e-name').value,case:c,source:src,classes:sp.map((_,i)=>$('ec'+i).value),
+    initial:sp.map((_,i)=>+$('ei'+i).value),constraints:[...document.querySelectorAll('.econ:checked')].map(x=>x.value)};
+  if(src==='synthetic')Object.assign(body,{true_ri:sp.map((_,i)=>+$('et'+i).value),n_days:+$('e-ndays').value,noise:+$('e-noise').value,seed:+$('e-seed').value});
+  if(src==='upload'){if(!uploadId){$('e-err').innerHTML='<div class="err">Primero sube los CSV</div>';return}body.upload_id=uploadId}
+  if(src==='real')body.stations=[...document.querySelectorAll('.est:checked')].map(x=>x.value);
+  $('e-run').disabled=true;$('e-err').innerHTML='';$('e-status').textContent='Optimizando… (puede tardar con muchos datos)';
+  api('/api/run',body).then(showResult).then(loadHistory).catch(e=>$('e-err').innerHTML=`<div class="err">${e.message}</div>`)
+   .finally(()=>{$('e-run').disabled=false;$('e-status').textContent=''});
+};
+
+function statRow(n,s){return `<td>${n}</td>`+['n','R','MAE','NMB_%','FB_%','FAC2_%'].map(k=>`<td>${s[k]??'–'}</td>`).join('')}
+function showResult(e){
+  const hasTruth=e.ri.some(r=>r.truth!=null);
+  let h=`<div class="card"><h3 style="margin-top:0">${e.name} <span class="pill ${e.success?'good':'warn'}">${e.success?'convergió':'no convergió'}</span></h3>
+   <p class="mute">${e.message} · ${e.nit} iteraciones · ${e.elapsed_s}s · coste (MAE) = ${fmt(e.cost,4)}</p>
+   <div class="grid"><div><table><tr><th>Especie</th><th>mín</th><th>inicial</th><th>optimizado</th>${hasTruth?'<th>verdadero</th>':''}<th>máx</th></tr>`+
+   e.ri.map(r=>`<tr><td>${r.species}</td><td class="mute">${fmt(r.lo)}</td><td>${fmt(r.initial)}</td><td><b>${fmt(r.optimized)}</b>${r.at_bound?' <span class="pill warn" title="El óptimo está en un límite: el rango podría ser demasiado estrecho">límite</span>':''}</td>${hasTruth?`<td>${fmt(r.truth)}</td>`:''}<td class="mute">${fmt(r.hi)}</td></tr>`).join('')+
+   `</table>${hasTruth?'<p class="mute" style="font-size:13px">Con datos sintéticos, que el optimizado se acerque al verdadero indica que el problema está bien condicionado. Las especies con poca masa o masa muy correlacionada con otra suelen no recuperarse.</p>':''}</div>
+   <div id="r-ri" class="plot"></div></div>
+   <h4>Estadísticos (inicial → optimizado)</h4><table><tr><th>Estación</th><th>n</th><th>R</th><th>MAE</th><th>NMB %</th><th>FB %</th><th>FAC2 %</th></tr>`+
+   e.stats.map(s=>`<tr>${statRow(s.station+' · inicial',s.initial)}</tr><tr><b>${statRow('<b>'+s.station+' · optimizado</b>',s.optimized)}</b></tr>`).join('')+'</table>'+
+   `<label>Serie temporal de la estación</label><select id="r-st">${Object.keys(e.series).map(s=>`<option>${s}</option>`).join('')}</select><div id="r-ts" class="plot"></div></div>`;
+  $('e-result').innerHTML=h;
+  const sp=e.ri.map(r=>r.species),tr=[
+    {type:'bar',x:sp,base:e.ri.map(r=>r.lo),y:e.ri.map(r=>r.hi-r.lo),name:'rango',marker:{color:'#8a4b1433'},hoverinfo:'skip'},
+    {type:'scatter',mode:'markers',x:sp,y:e.ri.map(r=>r.initial),name:'inicial',marker:{color:COL.init,size:9}},
+    {type:'scatter',mode:'markers',x:sp,y:e.ri.map(r=>r.optimized),name:'optimizado',marker:{color:COL.opt,size:11,symbol:'diamond'}}];
+  if(hasTruth)tr.push({type:'scatter',mode:'markers',x:sp,y:e.ri.map(r=>r.truth),name:'verdadero',marker:{color:COL.truth,size:13,symbol:'x-thin',line:{width:2,color:COL.truth}}});
+  Plotly.react('r-ri',tr,layout({yaxis:{type:'log',title:'k'},title:{text:'k por especie',font:{size:14}}}),{responsive:true});
+  const ts=()=>{const s=e.series[$('r-st').value];Plotly.react('r-ts',[
+    {x:s.obs_t,y:s.obs,name:'observado',mode:'markers',marker:{color:COL.obs,size:6}},
+    {x:s.mod_t,y:s.initial,name:'modelo inicial',mode:'lines',line:{color:COL.init,width:1,dash:'dot'}},
+    {x:s.mod_t,y:s.optimized,name:'modelo optimizado',mode:'lines',line:{color:COL.opt,width:1.5}}],
+    layout({yaxis:{title:'AbsBrC370 (Mm⁻¹)'}}),{responsive:true})};
+  $('r-st').onchange=ts;ts();
+}
+function loadHistory(){
+  api('/api/experiments').then(list=>{
+    if(!list.length){$('e-history').innerHTML='Aún no hay experimentos.';$('e-cmp').style.display='none';return}
+    $('e-history').innerHTML='<table><tr><th>Nombre</th><th>Config.</th><th>Datos</th><th>MAE</th><th>R medio opt.</th><th></th></tr>'+
+      list.map(e=>{const rs=e.stats.map(s=>s.optimized.R).filter(x=>x!=null);
+        return `<tr><td>${e.name}</td><td>${e.case}</td><td>${e.source}</td><td>${fmt(e.cost,4)}</td><td>${rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length).toFixed(2):'–'}</td>
+        <td><button class="btn sec" style="padding:2px 8px" onclick="api('/api/experiments/${e.id}',null,'DELETE').then(loadHistory)">borrar</button></td></tr>`}).join('')+'</table>';
+    $('e-cmp').style.display='';
+    Plotly.react('e-cmp',list.map(e=>({type:'scatter',mode:'markers+lines',name:e.name,x:e.ri.map(r=>r.species),y:e.ri.map(r=>r.optimized)})),
+      layout({yaxis:{type:'log',title:'k optimizado'},title:{text:'k optimizado por experimento',font:{size:14}}}),{responsive:true});
+  });
+}
+
+/* ---------------- arranque */
+api('/api/config').then(cfg=>{CFG=cfg;
+  $('b-classdef').innerHTML='<tr><th>Clase</th><th>k₅₅₀ mín</th><th>k₅₅₀ máx</th><th>w mín</th><th>w máx</th></tr>'+
+    Object.values(cfg.classes).map(c=>`<tr><td>${c.name}</td><td>${c.k.start}</td><td>${c.k.end}</td><td>${c.w.start}</td><td>${c.w.end}</td></tr>`).join('');
+  [['b-case','b-preset',bRender],['e-case','e-preset',eRender]].forEach(([cs,ps,fn])=>{fillCase($(cs));fillPreset($(ps),$(cs).value);
+    $(cs).onchange=()=>{fillPreset($(ps),$(cs).value);fn()};$(ps).onchange=fn;});
+  fillCase($('c-case'));$('c-case').onchange=cRender;$('c-run').onclick=cRun;$('b-wl').onchange=bUpdate;
+  $('e-stations').innerHTML=cfg.real_stations.length?cfg.real_stations.map(s=>`<label style="color:var(--ink)"><input type="checkbox" class="est" value="${s}"> ${s}</label>`).join('')
+    :'<span class="mute">No se encontró ../absorption/NInventory/obs/absorption/absorption_brc370.csv</span>';
+  bRender();cRender();eRender();loadHistory();
+});
+</script>
+</body>
+</html>

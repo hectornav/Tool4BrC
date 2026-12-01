@@ -166,10 +166,12 @@ def print_table4oa(optimization_result, mode, method, **kwargs):
         return None
 
 def format_spanish_date_to_english(date_series):
+    # Works with both Spanish and English locales
     spanish_to_english_months = {
     'ene': 'Jan', 'feb': 'Feb', 'mar': 'Mar', 'abr': 'Apr', 
     'may': 'May', 'jun': 'Jun', 'jul': 'Jul', 'ago': 'Aug', 
-    'sep': 'Sep', 'oct': 'Oct', 'nov': 'Nov', 'dic': 'Dec'
+    'sep': 'Sep', 'oct': 'Oct', 'nov': 'Nov', 'dic': 'Dec',
+    'jan': 'Jan', 'apr': 'Apr', 'aug': 'Aug', 'dec': 'Dec'
     }
     return date_series.map(lambda x: f"{spanish_to_english_months[x[:3].lower()]}-{x[4:]}")
 
@@ -245,6 +247,8 @@ def calculate_absorption(station, best=True, mass_mode='all',SA=False, **kwargs)
     elif best and kwargs.get('points')=='complete':
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/4brc_' + station + '.csv', index_col=0,\
                             parse_dates=True)
+    else:
+        raise ValueError("points must be 'best' or 'complete' (and best=True)")
 
     stn_m = ca.get_absorption(df_mod_stn, 
                               WAVELENGTH=constants.WAVELENGTH, 
@@ -266,6 +270,8 @@ def calculate_absorption_cases(station, best=True, mass_mode='all',SA=False, **k
     elif best and kwargs.get('points')=='complete':
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/4brc_' + station + '.csv', index_col=0,\
                             parse_dates=True)
+    else:
+        raise ValueError("points must be 'best' or 'complete' (and best=True)")
 
     stn_m = ca.get_absorption_cases(df_mod_stn, 
                               WAVELENGTH=constants.WAVELENGTH, 
@@ -289,6 +295,8 @@ def calculate_absorption_cases_nosoa(station, best=True, mass_mode='all',SA=Fals
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/4brc_' + station + '.csv', index_col=0,\
                             parse_dates=True)
         df_mod_stn = reduceColumnNames(df_mod_stn)
+    else:
+        raise ValueError("points must be 'best' or 'complete' (and best=True)")
     
     stn_m = ca.get_absorption_cases_nosoa(df_mod_stn, 
                               WAVELENGTH=constants.WAVELENGTH, 
@@ -311,11 +319,13 @@ def calculate_absorption4oa_ns(station, best=True, mass_mode='all', **kwargs):
     elif best and kwargs.get('points')=='complete':
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/4brc_' + station + '.csv', index_col=0,\
                             parse_dates=True)
-        #sum columns with start wit poa and soa and put in oa column mantain nan values as nan
-        df_mod_stn['oa'] = df_mod_stn.filter(regex='^poa|^soa').sum(axis=1, skipna=False)
-        #now remove poa and soa columns
-        columns = ['poagfs','soagfs','poares','soares','poashp','soashp','poatrf','soatrf','poaoth','soaoth']
-        df_mod_stn = df_mod_stn.drop(columns= columns)
+    else:
+        raise ValueError("points must be 'best' or 'complete' (and best=True)")
+    #sum columns with start wit poa and soa and put in oa column mantain nan values as nan
+    df_mod_stn['oa'] = df_mod_stn.filter(regex='^poa|^soa').sum(axis=1, skipna=False)
+    #now remove poa and soa columns
+    columns = ['poagfs','soagfs','poares','soares','poashp','soashp','poatrf','soatrf','poaoth','soaoth']
+    df_mod_stn = df_mod_stn.drop(columns=[c for c in columns if c in df_mod_stn.columns])
     stn_m = ca.get_absorption4oa_ns(df_mod_stn, 
                               WAVELENGTH=constants.WAVELENGTH, 
                               REL_HUM=constants.RELATIVE_HUMIDITY, 
@@ -327,6 +337,9 @@ def calculate_absorption4oa_ns(station, best=True, mass_mode='all', **kwargs):
                               )
     return stn_m
 
+# Backwards-compatible name used in the notebooks
+calculate_absorption4oa = calculate_absorption4oa_ns
+
 def calculate_abs_newcase_all(station, best=True, mass_mode='all', **kwargs):
     if best and kwargs.get('points')=='best':
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/BestModObs/best_' + station + '.csv', index_col=0,\
@@ -336,6 +349,8 @@ def calculate_abs_newcase_all(station, best=True, mass_mode='all', **kwargs):
         df_mod_stn = pd.read_csv('../absorption/NInventory/mod/4brc/2018/4brc_' + station + '.csv', index_col=0,\
                             parse_dates=True)
         df_mod_stn = reduceColumnNames(df_mod_stn)
+    else:
+        raise ValueError("points must be 'best' or 'complete' (and best=True)")
     
     stn_m = ca.get_abs_newcase_all(df_mod_stn, 
                               WAVELENGTH=constants.WAVELENGTH, 
@@ -504,7 +519,7 @@ def plot_line_mass(stn):
                        ms=3)
 
         # Set plot configuration
-        set_plot_configuration(i, ax[i], season, mod, x_mod, ylabel='OA [$\mu$g m$^{-3}$]' if i in [0, 2] else None)
+        set_plot_configuration(i, ax[i], season, mod, x_mod, ylabel=r'OA [$\mu$g m$^{-3}$]' if i in [0, 2] else None)
 
     sync_y_axis_limits(ax)
     #set title for the whole figure
@@ -577,7 +592,7 @@ def plot_bar_mass(stn):
             if column not in labels:
                     handles.append(bar[0])  # Añadir el primer manejador de la barra
                     labels.append(column)
-        set_plot_configuration(i, ax[i], season, mod, x_mod, ylabel='OA [$\mu$g m$^{-3}$]' if i in [0, 2] else None, legend='bars')
+        set_plot_configuration(i, ax[i], season, mod, x_mod, ylabel=r'OA [$\mu$g m$^{-3}$]' if i in [0, 2] else None, legend='bars')
 
     sync_y_axis_limits(ax)
     fig.suptitle(stn, fontweight='bold')
@@ -592,7 +607,7 @@ def plot_bar_mass(stn):
     
     return plt.close()
 
-def calculate_stats(stns, mode, points, model):
+def calculate_stats_with_apriori(stns, mode, points, model):
     #list to store stats for each station
     stats_list = []
     for stn in stns:
@@ -689,20 +704,20 @@ def convert_table_df(station, model):
     #file = f'RI_SLSQP_{}_{}_best.csv'
     files_csv = [file for file in files if file.endswith('.csv')]
     #match files with station name which is the third element of the file name after spliting by _
-    files_stn = [file for file in files_csv if file.split('_')[2] == station]
+    # station names may contain '_' (e.g. Athens_Demokritos): match the full name
+    files_stn = [file for file in files_csv if f'_{station}_' in file]
     # inicializar el dataframe
     df_stns_season = pd.DataFrame()
     # iterar sobre los archivos y agregarlos al dataframe
     for file in files_stn:
         df = pd.read_csv(path_stns+file)
         # agregar una columna con el nombre de la estacion en el dataframe actual
-        df['station'] = file.replace('.csv', '')  # quitar la extension .csv y agregar la estacion
-        df['season'] = df['station'].str.split('_').str[-2]
+        df['season'] = file.replace('.csv', '').split('_')[-2]
+        df['station'] = station
 
         #agregar el dataframe al dataframe combinado
         df_stns_season = pd.concat([df_stns_season, df], ignore_index=True)
 
-    df_stns_season['station']= [col.split('_')[2] for col in df_stns_season['station']]
     #sort by ri_name
     df_stns_season = df_stns_season.sort_values(by=['RI_name'])
     df_pivot = df_stns_season.pivot(index='RI_name', columns=['station', 'season'], values='ri_values')
@@ -791,7 +806,7 @@ def calculate_stats4oa(stations, mode, points, model):
     stats = {}
     for stn in stations:
 
-        model_abs = calculate_absorption4oa(stn, best=True, mass_mode='best', mode=mode, points=points, model=model)
+        model_abs = calculate_absorption4oa_ns(stn, best=True, mass_mode='best', mode=mode, points=points, model=model)
         obser_abs = dr.get_obsabs370(stn, remove_negatives=True)
         #mod_apr = calculate_absorption(stn, best=True, mass_mode='best', SA=False, mode='apriori', points=points, model=model)
         if stn not in stats:

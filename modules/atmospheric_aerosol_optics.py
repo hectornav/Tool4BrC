@@ -25,7 +25,8 @@ studying the impact of aerosols on atmospheric phenomena and climate change.
 import numpy as np
 import netCDF4 as nc
 from modules.physics import calculate_physical_properties, calculate_brown_carbon_properties, calculate4oatot, calculatePhysicalParameters
-import os 
+import os
+_trapz = getattr(np, "trapezoid", None) or np.trapz  # NumPy 2 renamed trapz
 import sys
 
 #print(os.getcwd())
@@ -38,7 +39,7 @@ def calculate_optical_properties(hamb, tids, wvln, **kwargs):
             humidities for which the optical properties are to be calculated.
         tids (list): List of strings representing the names of the aerosol
             types for which the optical properties are to be calculated.
-        wvln: wavelength in microns. as default 0.37 which corresponds to 370 nm
+        wvln: wavelength in nm (e.g. 370); converted internally to microns
 
     Returns:
         tuple: A tuple of arrays containing the calculated optical properties
@@ -56,7 +57,7 @@ def calculate_optical_properties(hamb, tids, wvln, **kwargs):
     ri_oth_poa = kwargs.get('ri_oth_poa', None)
     ri_oth_soa = kwargs.get('ri_oth_soa', None)
     
-    wvln = wvln/1000                          #pass wavelength to mm
+    wvln = wvln/1000                          #pass wavelength from nm to microns
     phys = calculate_physical_properties(ri_gfs_poa, ri_gfs_soa, ri_res_poa, ri_res_soa,
                             ri_shp_poa, ri_shp_soa, ri_trf_poa, ri_trf_soa,
                             ri_oth_poa, ri_oth_soa)
@@ -99,7 +100,7 @@ def calculate_optical_properties(hamb, tids, wvln, **kwargs):
             rgrd = rvnb[r0:r1]
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            drrr = np.trapz(rrri*logn, x=rgrd)
+            drrr = _trapz(rrri*logn, x=rgrd)
 
             # hygroscopic growth factors
             h0 = np.searchsorted(hlev, hamb[h]) - 1
@@ -122,9 +123,9 @@ def calculate_optical_properties(hamb, tids, wvln, **kwargs):
             prri = np.pi*rvnb[r0:r1]**2
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            wwrr = np.trapz(rrii*logn, x=rgrd)
-            area = np.trapz(prri*logn, x=rgrd)
-            wrrr = np.trapz(rrri*logn, x=rgrd)
+            wwrr = _trapz(rrii*logn, x=rgrd)
+            area = _trapz(prri*logn, x=rgrd)
+            wrrr = _trapz(rrri*logn, x=rgrd)
 
             # wet geometric ratios
             rens.append(wrrr/wwrr)
@@ -144,12 +145,12 @@ def calculate_optical_properties(hamb, tids, wvln, **kwargs):
             qs00, qs01, qs10, qs11 = qsca[n0,k0,r0:r1], qsca[n0,k1,r0:r1], qsca[n1,k0,r0:r1], qsca[n1,k1,r0:r1]
             qg00, qg01, qg10, qg11 = asym[n0,k0,r0:r1], asym[n0,k1,r0:r1], asym[n1,k0,r0:r1], asym[n1,k1,r0:r1]
 
-            enqe = np.array([np.trapz(qe00*prri*logn, x=rgrd)/area, np.trapz(qe01*prri*logn, x=rgrd)/area,
-                                np.trapz(qe10*prri*logn, x=rgrd)/area, np.trapz(qe11*prri*logn, x=rgrd)/area])
-            enqs = np.array([np.trapz(qs00*prri*logn, x=rgrd)/area, np.trapz(qs01*prri*logn, x=rgrd)/area,
-                                np.trapz(qs10*prri*logn, x=rgrd)/area, np.trapz(qs11*prri*logn, x=rgrd)/area])
-            enqg = np.array([np.trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), np.trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
-                                np.trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), np.trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
+            enqe = np.array([_trapz(qe00*prri*logn, x=rgrd)/area, _trapz(qe01*prri*logn, x=rgrd)/area,
+                                _trapz(qe10*prri*logn, x=rgrd)/area, _trapz(qe11*prri*logn, x=rgrd)/area])
+            enqs = np.array([_trapz(qs00*prri*logn, x=rgrd)/area, _trapz(qs01*prri*logn, x=rgrd)/area,
+                                _trapz(qs10*prri*logn, x=rgrd)/area, _trapz(qs11*prri*logn, x=rgrd)/area])
+            enqg = np.array([_trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), _trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
+                                _trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), _trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
 
             # kernel grid interpolation
             ddnk = (ngrd[n1] - ngrd[n0])*(kgrd[k1] - kgrd[k0])
@@ -188,7 +189,7 @@ def calculate_optical_properties4brc(hamb, tids, wvln, **kwargs):
             humidities for which the optical properties are to be calculated.
         tids (list): List of strings representing the names of the aerosol
             types for which the optical properties are to be calculated.
-        wvln: wavelength in microns. as default 0.37 which corresponds to 370 nm
+        wvln: wavelength in nm (e.g. 370); converted internally to microns
 
     Returns:
         tuple: A tuple of arrays containing the calculated optical properties
@@ -198,7 +199,7 @@ def calculate_optical_properties4brc(hamb, tids, wvln, **kwargs):
     ri_brc_strng = kwargs.get('ri_brc_strng')
     ri_brc_blchd = kwargs.get('ri_brc_blchd')
 
-    wvln = wvln/1000                          #pass wavelength to mm
+    wvln = wvln/1000                          #pass wavelength from nm to microns
 
     phys = calculate_brown_carbon_properties(ri_brc_strng, ri_brc_blchd)
          
@@ -240,7 +241,7 @@ def calculate_optical_properties4brc(hamb, tids, wvln, **kwargs):
             rgrd = rvnb[r0:r1]
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            drrr = np.trapz(rrri*logn, x=rgrd)
+            drrr = _trapz(rrri*logn, x=rgrd)
 
             # hygroscopic growth factors
             h0 = np.searchsorted(hlev, hamb[h]) - 1
@@ -263,9 +264,9 @@ def calculate_optical_properties4brc(hamb, tids, wvln, **kwargs):
             prri = np.pi*rvnb[r0:r1]**2
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            wwrr = np.trapz(rrii*logn, x=rgrd)
-            area = np.trapz(prri*logn, x=rgrd)
-            wrrr = np.trapz(rrri*logn, x=rgrd)
+            wwrr = _trapz(rrii*logn, x=rgrd)
+            area = _trapz(prri*logn, x=rgrd)
+            wrrr = _trapz(rrri*logn, x=rgrd)
 
             # wet geometric ratios
             rens.append(wrrr/wwrr)
@@ -285,12 +286,12 @@ def calculate_optical_properties4brc(hamb, tids, wvln, **kwargs):
             qs00, qs01, qs10, qs11 = qsca[n0,k0,r0:r1], qsca[n0,k1,r0:r1], qsca[n1,k0,r0:r1], qsca[n1,k1,r0:r1]
             qg00, qg01, qg10, qg11 = asym[n0,k0,r0:r1], asym[n0,k1,r0:r1], asym[n1,k0,r0:r1], asym[n1,k1,r0:r1]
 
-            enqe = np.array([np.trapz(qe00*prri*logn, x=rgrd)/area, np.trapz(qe01*prri*logn, x=rgrd)/area,
-                                np.trapz(qe10*prri*logn, x=rgrd)/area, np.trapz(qe11*prri*logn, x=rgrd)/area])
-            enqs = np.array([np.trapz(qs00*prri*logn, x=rgrd)/area, np.trapz(qs01*prri*logn, x=rgrd)/area,
-                                np.trapz(qs10*prri*logn, x=rgrd)/area, np.trapz(qs11*prri*logn, x=rgrd)/area])
-            enqg = np.array([np.trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), np.trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
-                                np.trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), np.trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
+            enqe = np.array([_trapz(qe00*prri*logn, x=rgrd)/area, _trapz(qe01*prri*logn, x=rgrd)/area,
+                                _trapz(qe10*prri*logn, x=rgrd)/area, _trapz(qe11*prri*logn, x=rgrd)/area])
+            enqs = np.array([_trapz(qs00*prri*logn, x=rgrd)/area, _trapz(qs01*prri*logn, x=rgrd)/area,
+                                _trapz(qs10*prri*logn, x=rgrd)/area, _trapz(qs11*prri*logn, x=rgrd)/area])
+            enqg = np.array([_trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), _trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
+                                _trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), _trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
 
             # kernel grid interpolation
             ddnk = (ngrd[n1] - ngrd[n0])*(kgrd[k1] - kgrd[k0])
@@ -328,7 +329,7 @@ def calculate_optical_properties4oa(hamb, tids, wvln, **kwargs):
             humidities for which the optical properties are to be calculated.
         tids (list): List of strings representing the names of the aerosol
             types for which the optical properties are to be calculated.
-        wvln: wavelength in microns. as default 0.37 which corresponds to 370 nm
+        wvln: wavelength in nm (e.g. 370); converted internally to microns
 
     Returns:
         tuple: A tuple of arrays containing the calculated optical properties
@@ -337,7 +338,7 @@ def calculate_optical_properties4oa(hamb, tids, wvln, **kwargs):
     """
     ri_oa = kwargs.get('ri_oa')
 
-    wvln = wvln/1000                          #pass wavelength to mm
+    wvln = wvln/1000                          #pass wavelength from nm to microns
 
     phys = calculate4oatot(ri_oa)
 
@@ -380,7 +381,7 @@ def calculate_optical_properties4oa(hamb, tids, wvln, **kwargs):
             rgrd = rvnb[r0:r1]
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            drrr = np.trapz(rrri*logn, x=rgrd)
+            drrr = _trapz(rrri*logn, x=rgrd)
 
             # hygroscopic growth factors
             h0 = np.searchsorted(hlev, hamb[h]) - 1
@@ -403,9 +404,9 @@ def calculate_optical_properties4oa(hamb, tids, wvln, **kwargs):
             prri = np.pi*rvnb[r0:r1]**2
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            wwrr = np.trapz(rrii*logn, x=rgrd)
-            area = np.trapz(prri*logn, x=rgrd)
-            wrrr = np.trapz(rrri*logn, x=rgrd)
+            wwrr = _trapz(rrii*logn, x=rgrd)
+            area = _trapz(prri*logn, x=rgrd)
+            wrrr = _trapz(rrri*logn, x=rgrd)
 
             # wet geometric ratios
             rens.append(wrrr/wwrr)
@@ -425,12 +426,12 @@ def calculate_optical_properties4oa(hamb, tids, wvln, **kwargs):
             qs00, qs01, qs10, qs11 = qsca[n0,k0,r0:r1], qsca[n0,k1,r0:r1], qsca[n1,k0,r0:r1], qsca[n1,k1,r0:r1]
             qg00, qg01, qg10, qg11 = asym[n0,k0,r0:r1], asym[n0,k1,r0:r1], asym[n1,k0,r0:r1], asym[n1,k1,r0:r1]
 
-            enqe = np.array([np.trapz(qe00*prri*logn, x=rgrd)/area, np.trapz(qe01*prri*logn, x=rgrd)/area,
-                                np.trapz(qe10*prri*logn, x=rgrd)/area, np.trapz(qe11*prri*logn, x=rgrd)/area])
-            enqs = np.array([np.trapz(qs00*prri*logn, x=rgrd)/area, np.trapz(qs01*prri*logn, x=rgrd)/area,
-                                np.trapz(qs10*prri*logn, x=rgrd)/area, np.trapz(qs11*prri*logn, x=rgrd)/area])
-            enqg = np.array([np.trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), np.trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
-                                np.trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), np.trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
+            enqe = np.array([_trapz(qe00*prri*logn, x=rgrd)/area, _trapz(qe01*prri*logn, x=rgrd)/area,
+                                _trapz(qe10*prri*logn, x=rgrd)/area, _trapz(qe11*prri*logn, x=rgrd)/area])
+            enqs = np.array([_trapz(qs00*prri*logn, x=rgrd)/area, _trapz(qs01*prri*logn, x=rgrd)/area,
+                                _trapz(qs10*prri*logn, x=rgrd)/area, _trapz(qs11*prri*logn, x=rgrd)/area])
+            enqg = np.array([_trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), _trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
+                                _trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), _trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
 
             # kernel grid interpolation
             ddnk = (ngrd[n1] - ngrd[n0])*(kgrd[k1] - kgrd[k0])
@@ -469,7 +470,7 @@ def calculateOpticalPropertiesNoSecondary(hamb, tids, wvln, **kwargs):
             humidities for which the optical properties are to be calculated.
         tids (list): List of strings representing the names of the aerosol
             types for which the optical properties are to be calculated.
-        wvln: wavelength in microns. as default 0.37 which corresponds to 370 nm
+        wvln: wavelength in nm (e.g. 370); converted internally to microns
 
     Returns:
         tuple: A tuple of arrays containing the calculated optical properties
@@ -482,7 +483,7 @@ def calculateOpticalPropertiesNoSecondary(hamb, tids, wvln, **kwargs):
     ri_traf = kwargs.get('ri_traf', None)
     ri_othr = kwargs.get('ri_othr', None)
     
-    wvln = wvln/1000                          #pass wavelength to mm
+    wvln = wvln/1000                          #pass wavelength from nm to microns
     phys = calculatePhysicalParameters(ri_gfas, ri_resi, ri_ship, ri_traf,
                                        ri_othr)
          
@@ -524,7 +525,7 @@ def calculateOpticalPropertiesNoSecondary(hamb, tids, wvln, **kwargs):
             rgrd = rvnb[r0:r1]
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            drrr = np.trapz(rrri*logn, x=rgrd)
+            drrr = _trapz(rrri*logn, x=rgrd)
 
             # hygroscopic growth factors
             h0 = np.searchsorted(hlev, hamb[h]) - 1
@@ -547,9 +548,9 @@ def calculateOpticalPropertiesNoSecondary(hamb, tids, wvln, **kwargs):
             prri = np.pi*rvnb[r0:r1]**2
             rrri = rvnb[r0:r1]**3
             logn = (1.0/(np.sqrt(2.0*np.pi)*np.log(sdev)))*(1.0/rvnb[r0:r1])*np.exp(-0.5*(np.log(rvnb[r0:r1]/rgeo)/np.log(sdev))**2)
-            wwrr = np.trapz(rrii*logn, x=rgrd)
-            area = np.trapz(prri*logn, x=rgrd)
-            wrrr = np.trapz(rrri*logn, x=rgrd)
+            wwrr = _trapz(rrii*logn, x=rgrd)
+            area = _trapz(prri*logn, x=rgrd)
+            wrrr = _trapz(rrri*logn, x=rgrd)
 
             # wet geometric ratios
             rens.append(wrrr/wwrr)
@@ -569,12 +570,12 @@ def calculateOpticalPropertiesNoSecondary(hamb, tids, wvln, **kwargs):
             qs00, qs01, qs10, qs11 = qsca[n0,k0,r0:r1], qsca[n0,k1,r0:r1], qsca[n1,k0,r0:r1], qsca[n1,k1,r0:r1]
             qg00, qg01, qg10, qg11 = asym[n0,k0,r0:r1], asym[n0,k1,r0:r1], asym[n1,k0,r0:r1], asym[n1,k1,r0:r1]
 
-            enqe = np.array([np.trapz(qe00*prri*logn, x=rgrd)/area, np.trapz(qe01*prri*logn, x=rgrd)/area,
-                                np.trapz(qe10*prri*logn, x=rgrd)/area, np.trapz(qe11*prri*logn, x=rgrd)/area])
-            enqs = np.array([np.trapz(qs00*prri*logn, x=rgrd)/area, np.trapz(qs01*prri*logn, x=rgrd)/area,
-                                np.trapz(qs10*prri*logn, x=rgrd)/area, np.trapz(qs11*prri*logn, x=rgrd)/area])
-            enqg = np.array([np.trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), np.trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
-                                np.trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), np.trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
+            enqe = np.array([_trapz(qe00*prri*logn, x=rgrd)/area, _trapz(qe01*prri*logn, x=rgrd)/area,
+                                _trapz(qe10*prri*logn, x=rgrd)/area, _trapz(qe11*prri*logn, x=rgrd)/area])
+            enqs = np.array([_trapz(qs00*prri*logn, x=rgrd)/area, _trapz(qs01*prri*logn, x=rgrd)/area,
+                                _trapz(qs10*prri*logn, x=rgrd)/area, _trapz(qs11*prri*logn, x=rgrd)/area])
+            enqg = np.array([_trapz(qg00*qs00*prri*logn, x=rgrd)/(enqs[0]*area), _trapz(qg01*qs01*prri*logn, x=rgrd)/(enqs[1]*area),
+                                _trapz(qg10*qs10*prri*logn, x=rgrd)/(enqs[2]*area), _trapz(qg11*qs11*prri*logn, x=rgrd)/(enqs[3]*area)])
 
             # kernel grid interpolation
             ddnk = (ngrd[n1] - ngrd[n0])*(kgrd[k1] - kgrd[k0])

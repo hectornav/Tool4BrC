@@ -30,6 +30,9 @@ def get_data_for_station(dataframe, station, columns):
     """
     # Check if 'station_name' or 'time' are not in the dataframe columns, return original dataframe.
     if 'station_name' not in dataframe.columns or 'time' not in dataframe.columns:
+        # Already filtered (e.g. seasonal subset): keep only the requested columns if present
+        if set(columns).issubset(dataframe.columns):
+            return dataframe[columns]
         return dataframe
     else:
         # Filter the data for the given station and select the specified columns.
@@ -141,6 +144,9 @@ def retrieveDataNoSecondary(dataframe, station, columns):
     """
     # Check if 'station_name' or 'time' are not in the dataframe columns, return original dataframe.
     if 'station_name' not in dataframe.columns or 'time' not in dataframe.columns:
+        # Already filtered (e.g. seasonal subset): keep only the requested columns if present
+        if set(columns).issubset(dataframe.columns):
+            return dataframe[columns]
         return dataframe
     else:
         # Filter the data for the given station and select the specified columns.
@@ -233,10 +239,10 @@ def calculate_abs_modeled4BCNandMSY(model, ri_values):
     
     # Extract concentration data for the station from the model
     #set column 0 as index
-    model_conc = model.set_index('Unnamed: 0')
+    model_conc = model.set_index('Unnamed: 0') if 'Unnamed: 0' in model.columns else model
     
     #passing absorption in Mm-1
-    calc_absorption = calculate_absorption(model_conc*1e-6, optical_parameters)
+    calc_absorption = calculate_absorption(model_conc[const.SPECIES]*1e-6, optical_parameters)
     
     return calc_absorption*1e6
 
@@ -268,9 +274,9 @@ def calculate_abs_modeled4BCNandMSY_ns(model, ri_values):
     
     # Extract concentration data for the station from the model
     #set column 0 as index
-    model_conc = model.set_index('Unnamed: 0')
+    model_conc = model.set_index('Unnamed: 0') if 'Unnamed: 0' in model.columns else model
     
     #passing absorption in Mm-1
-    calc_absorption = calculate_absorption(model_conc*1e-6, optical_parameters)
+    calc_absorption = cAbsorptionNoSecondary(model_conc[const.SPECIESNOSECONDARY]*1e-6, optical_parameters)
     
     return calc_absorption*1e6

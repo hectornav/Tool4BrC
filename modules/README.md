@@ -44,3 +44,17 @@ Finally, the processed data is used to calculate absorption in a more applied co
 ## Conclusion
 
 By following these steps and utilizing the provided Python modules, users can perform a detailed analysis of atmospheric aerosol properties and their impacts. This project aims to provide a flexible and accessible means for scientists and researchers to study atmospheric aerosols and their climatic effects.
+
+## Interfaz web interactiva (Flask)
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install flask numpy pandas scipy netCDF4 xarray
+.venv/bin/python app.py        # abrir http://127.0.0.1:5000
+```
+
+Pestañas: explicación del método, explorador de límites de k (clases de Saleh), calculadora de
+absorción por especie y experimentos de optimización en vivo (datos sintéticos con k verdadero conocido,
+CSV subidos o datos reales si existe `../absorption/`). Los experimentos se guardan en memoria.
+
+Scripts por lotes: `main.py` (POA+SOA, 10 especies), `mainNoSecondary.py` (OA total por fuente, 5 especies),
+`main4oa.py` (un único k para todo el OA).

@@ -38,11 +38,6 @@ def optimize_ri(df_mod, df_obs, method, mode, bounds, constraints, initial_ri_va
         # Optimize for each category
         for category in categories:
             stations = df_mod[df_mod['category_station'] == category]['station_name'].unique().tolist()
-            #sum columns with start wit poa and soa and put in oa column mantain nan values as nan
-            df_mod['oa'] = df_mod.filter(regex='^poa|^soa').sum(axis=1, skipna=False)
-            #now remove poa and soa columns
-            df_mod = df_mod.drop(columns=['poagfs','soagfs','poares','soares','poashp','soashp','poatrf','soatrf','poaoth','soaoth'])
-
             result = optimization.opt4oa(
                 stations, df_mod, df_obs, method, bounds, constraints,
                 initial_ri_values, by_season='no', model=kwargs['model']

@@ -24,9 +24,9 @@ def get_absorption(massconc, WAVELENGTH=constants.WAVELENGTH, REL_HUM=constants.
     if kwargs.get('mode') == 'all':
         ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_category':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("category")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("category")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_season':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("season")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("season")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_station':
         ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("station")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'apriori':
@@ -88,11 +88,11 @@ def get_absorption_by_stn(massconc, WAVELENGTH=constants.WAVELENGTH, REL_HUM=con
     if kwargs.get('mode') == 'all':
         ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_category':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("category")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("category")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_season':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("season")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("season")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_station':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("station")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("station")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'apriori':
         ri_cat = pd.DataFrame(constants.INITIAL_RI_VALUES, index=constants.SPECIES, columns=['ri'])
     
@@ -274,14 +274,15 @@ def get_absorption_cases(massconc, WAVELENGTH=constants.WAVELENGTH, REL_HUM=cons
     Returns:
     absorption (float): Absorption for the given mass concentrations.
     """
+    model_dir = f'{kwargs.get("model")}_{kwargs.get("case")}' if kwargs.get("case") else kwargs.get("model")
     if kwargs.get('mode') == 'all':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{model_dir}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_category':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("category")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{model_dir}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("category")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_season':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("season")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{model_dir}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("season")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_station':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("station")}_{kwargs.get("mass_mode")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{model_dir}/RI_{kwargs.get("mode")}/RI_{kwargs.get("method")}_{kwargs.get("station")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'apriori':
         ri_cat = pd.DataFrame(constants.INITIAL_RI_VALUES, index=constants.SPECIES, columns=['ri'])
     
@@ -341,9 +342,9 @@ def get_absorption_cases_nosoa(massconc, WAVELENGTH=constants.WAVELENGTH, REL_HU
     if kwargs.get('mode') == 'all':
         ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_category':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("category")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("category")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_season':
-        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("mass_mode")}_{kwargs.get("season")}.csv', index_col=0)
+        ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("season")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'by_station':
         ri_cat = pd.read_csv(f'ri_tables/{kwargs.get("model")}_{kwargs.get("case")}/RI_{kwargs.get("mode")}/no_secondary/RI_{kwargs.get("method")}_{kwargs.get("station")}_{kwargs.get("mass_mode")}.csv', index_col=0)
     elif kwargs.get('mode') == 'apriori':
